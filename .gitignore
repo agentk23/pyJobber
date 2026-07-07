@@ -20,4 +20,11 @@ htmlcov/
 *.egg-info/
 build/
 dist/
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+*.ipynb
+
+config.py
+uv.lock
+last_run.txt
 
