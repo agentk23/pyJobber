@@ -1,0 +1,23 @@
+.claude/
+.venv/
+.ruff_cache/
+__pycache__/
+.ipynb_checkpoints/
+*.csv
+last_run.txt
+.vscode/
+CVs/
+data/job_details/
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+.coverage
+*.pyc
+*.pyo
+
+# Build artifacts
+*.egg-info/
+build/
+dist/
+
