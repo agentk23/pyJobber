@@ -1,22 +1,24 @@
 import time
+from pandas import DataFrame
 import requests
 from typing import List, Dict, Any
-from .base import JobProvider
+from .base import JobProvider, STANDARD_COLUMNS
 
 
 class BestJobsProvider(JobProvider):
     """Provider for BestJobs.eu API."""
-    
-    def __init__(self, remote=False):
+
+    name = "bestjobs"
+
+    def __init__(self, remote):
         self.remote = remote
         self.base_url = "https://api.bestjobs.eu/v1/jobs"
     
     def fetch_jobs(self) -> List[Dict[str, Any]]:
-        """Fetch jobs from BestJobs API."""
         print("[INFO] Starting BestJobs API request...")
         try:
             # Initial request to get total count
-            url = f"{self.base_url}?offset=0&limit=24&remote={(1 if self.remote else 0)}"
+            url = f"{self.base_url}?offset=0&limit=24&remote={(True if self.remote else False)}"
             print(f"[INFO] Making initial request to: {url}")
             
             response = requests.get(url, timeout=30)
@@ -30,7 +32,7 @@ class BestJobsProvider(JobProvider):
             print(f"[INFO] Found {total_jobs} total jobs, fetching all...")
             
             # Fetch all jobs
-            url = f"{self.base_url}?offset=0&limit={total_jobs}&remote=1"
+            url = f"{self.base_url}?offset=0&limit={total_jobs}&remote={(True if self.remote else False)}"
             print(f"[INFO] Making full request to: {url}")
             time.sleep(5)
             
@@ -62,3 +64,15 @@ class BestJobsProvider(JobProvider):
     def create_job_link(self, job_data: Dict[str, Any]) -> str:
         """Create a direct link to the BestJobs listing."""
         return f'https://www.bestjobs.eu/loc-de-munca/{job_data["slug"]}'
+
+    def to_standard_frame(self, jobs: List[Dict[str, Any]]) -> DataFrame:
+        """Convert raw BestJobs data into the standard job frame."""
+        df = DataFrame(jobs)
+        if df.empty:
+            print("[WARNING] No BestJobs data retrieved, returning empty frame")
+            return self.empty_standard_frame()
+
+        df = self.select_required_columns(df)
+        df['provider'] = self.name
+        df['link'] = df.apply(self.create_job_link, axis=1)
+        return df.reindex(columns=STANDARD_COLUMNS)

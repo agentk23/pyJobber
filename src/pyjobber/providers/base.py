@@ -1,21 +1,41 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any
 
+from pandas import DataFrame
+
+STANDARD_COLUMNS = ['provider', 'title', 'companyName', 'creationDate', 'expirationDate', 'ownApplyUrl', 'link']
+
 
 class JobProvider(ABC):
     """Base class for job providers."""
-    
+
+    name: str = "unknown"
+
     @abstractmethod
     def fetch_jobs(self) -> List[Dict[str, Any]]:
-        """Fetch jobs from the provider."""
         pass
-    
+
     @abstractmethod
     def get_required_columns(self) -> List[str]:
-        """Get the required columns for this provider."""
         pass
-    
+
     @abstractmethod
     def create_job_link(self, job_data: Dict[str, Any]) -> str:
-        """Create a direct link to the job."""
         pass
+
+    @abstractmethod
+    def to_standard_frame(self, jobs: List[Dict[str, Any]]) -> DataFrame:
+        """Convert raw jobs from fetch_jobs() into a DataFrame with STANDARD_COLUMNS."""
+        pass
+
+    def empty_standard_frame(self) -> DataFrame:
+        return DataFrame(columns=STANDARD_COLUMNS)
+
+    def select_required_columns(self, df: DataFrame) -> DataFrame:
+        """Keep only the provider's required columns, warning about any missing ones."""
+        required = self.get_required_columns()
+        missing = [col for col in required if col not in df.columns]
+        if missing:
+            print(f"[WARNING] Missing columns in {self.name} data: {missing}")
+            print(f"[INFO] Available columns: {list(df.columns)}")
+        return df[[col for col in required if col in df.columns]]

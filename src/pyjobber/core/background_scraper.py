@@ -27,18 +27,18 @@ class BackgroundScraper:
             self.status.set_status("running", "Starting job scraping...")
 
             self.status.set_status("running", "Fetching jobs from providers...")
-            # THIS - need to standardize the data 
-            df_bjobs, df_ejobs, external_jobs = scrape_jobs()
+            frames, external_jobs = scrape_jobs()
 
             # Save to CSV
             self.status.set_status("running", "Saving jobs to CSV...")
-            save_jobs_to_csv(df_bjobs, df_ejobs, external_jobs)
+            save_jobs_to_csv(frames, external_jobs)
 
             # Update timestamp
             self.status.set_status("running", "Updating timestamp...")
             update_timestamp()
 
-            self.status.set_status("completed", f"Successfully scraped {len(df_bjobs)} BestJobs and {len(df_ejobs)} eJobs")
+            summary = ", ".join(f"{len(df)} {name}" for name, df in frames.items())
+            self.status.set_status("completed", f"Successfully scraped {summary}")
             print(f"[Background Scraper] Completed successfully at {datetime.now()}")
 
         except Exception as e:

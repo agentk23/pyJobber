@@ -110,58 +110,53 @@ def run_streamlit_dashboard():
         return
 
     # Load data
-    df_bjobs, df_ejobs, external_jobs = load_jobs_from_csv()
+    frames, external_jobs = load_jobs_from_csv()
 
-    if df_bjobs is None or df_ejobs is None:
+    if not frames:
         st.error("Failed to load job data from CSV files.")
         return
 
     # Summary statistics
     st.subheader("📊 Summary Statistics")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric("Provider A Listings", len(df_bjobs))
-    with col2:
-        st.metric("Provider B Listings", len(df_ejobs))
-    with col3:
+    metric_cols = st.columns(len(frames) + 1)
+    for col, (provider_name, df) in zip(metric_cols, frames.items()):
+        with col:
+            st.metric(f"{provider_name} Listings", len(df))
+    with metric_cols[-1]:
         external_count = len(external_jobs) if external_jobs is not None else 0
         st.metric("External Job URLs", external_count)
 
     st.divider()
 
-    # Display tabs for different data
-    tab1, tab2, tab3, tab4 = st.tabs(["🔵 Provider A", "🟢 Provider B", "🔗 External Jobs", "📄 Job Details"])
+    # Display one tab per provider, plus external jobs and job details
+    provider_icons = ["🔵", "🟢", "🟣", "🟠", "🟡"]
+    provider_names = list(frames.keys())
+    tab_labels = [
+        f"{provider_icons[i % len(provider_icons)]} {name}"
+        for i, name in enumerate(provider_names)
+    ]
+    tabs = st.tabs(tab_labels + ["🔗 External Jobs", "📄 Job Details"])
 
-    with tab1:
-        st.header("🔵 Provider A Listings")
-        st.caption(f"Total jobs: {len(df_bjobs)}")
+    for tab, provider_name in zip(tabs, provider_names):
+        df = frames[provider_name]
+        with tab:
+            st.header(f"{provider_name} Listings")
+            st.caption(f"Total jobs: {len(df)}")
 
-        # Search filter
-        search_term = st.text_input("🔍 Search by title or company", key="bjobs_search")
-        if search_term:
-            filtered_df = df_bjobs[
-                df_bjobs['title'].str.contains(search_term, case=False, na=False) |
-                df_bjobs['companyName'].str.contains(search_term, case=False, na=False)
-            ]
-            st.caption(f"Found {len(filtered_df)} matching jobs")
-            st.dataframe(filtered_df, width='stretch', hide_index=True)
-        else:
-            st.dataframe(df_bjobs, width='stretch', hide_index=True)
+            # Search filter
+            search_term = st.text_input("🔍 Search by title or company", key=f"{provider_name}_search")
+            if search_term:
+                mask = df['title'].fillna('').astype(str).str.contains(search_term, case=False)
+                if 'companyName' in df.columns:
+                    mask |= df['companyName'].fillna('').astype(str).str.contains(search_term, case=False)
+                filtered_df = df[mask]
+                st.caption(f"Found {len(filtered_df)} matching jobs")
+                st.dataframe(filtered_df, width='stretch', hide_index=True)
+            else:
+                st.dataframe(df, width='stretch', hide_index=True)
 
-    with tab2:
-        st.header("🟢 Provider B Listings")
-        st.caption(f"Total jobs: {len(df_ejobs)}")
-
-        # Search filter
-        search_term = st.text_input("🔍 Search by title", key="ejobs_search")
-        if search_term:
-            filtered_df = df_ejobs[
-                df_ejobs['title'].str.contains(search_term, case=False, na=False)
-            ]
-            st.caption(f"Found {len(filtered_df)} matching jobs")
-            st.dataframe(filtered_df, width='stretch', hide_index=True)
-        else:
-            st.dataframe(df_ejobs, width='stretch', hide_index=True)
+    tab3 = tabs[len(provider_names)]
+    tab4 = tabs[len(provider_names) + 1]
 
     with tab3:
         st.header("🔗 External Job URLs")

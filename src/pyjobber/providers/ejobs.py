@@ -1,12 +1,15 @@
 import time
+from pandas import DataFrame
 import requests
 from typing import List, Dict, Any
-from .base import JobProvider
+from .base import JobProvider, STANDARD_COLUMNS
 
 
 class EJobsProvider(JobProvider):
     """Provider for eJobs.ro API."""
-    
+
+    name = "ejobs"
+
     def __init__(self):
         self.base_url = "https://api.ejobs.ro/jobs"
     
@@ -60,3 +63,18 @@ class EJobsProvider(JobProvider):
     def create_job_link(self, job_data: Dict[str, Any]) -> str:
         """Create a direct link to the eJobs listing."""
         return f'https://www.ejobs.ro/user/locuri-de-munca/{job_data["slug"]}/{job_data["id"]}'
+
+    def to_standard_frame(self, jobs: List[Dict[str, Any]]) -> DataFrame:
+        """Convert raw eJobs data into the standard job frame."""
+        df = DataFrame(jobs)
+        if df.empty:
+            print("[WARNING] No eJobs data retrieved, returning empty frame")
+            return self.empty_standard_frame()
+
+        df = self.select_required_columns(df)
+        if 'creationDate' in df.columns:
+            df = df.sort_values(by='creationDate')
+        df['provider'] = self.name
+        df['link'] = df.apply(self.create_job_link, axis=1)
+        df = df.rename(columns={"externalUrl": "ownApplyUrl"})
+        return df.reindex(columns=STANDARD_COLUMNS)
