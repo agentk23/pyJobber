@@ -5,7 +5,7 @@ from typing import Optional
 from datetime import datetime
 from .scraper_status import ScraperStatus
 from ..utils.rate_limiter import check_last_run, update_timestamp
-from ..storage.csv_handler import save_jobs_to_csv
+from ..storage.database import save_jobs
 from .scraper import scrape_jobs
 
 
@@ -27,11 +27,11 @@ class BackgroundScraper:
             self.status.set_status("running", "Starting job scraping...")
 
             self.status.set_status("running", "Fetching jobs from providers...")
-            frames, external_jobs = scrape_jobs()
+            frames, _ = scrape_jobs()
 
-            # Save to CSV
-            self.status.set_status("running", "Saving jobs to CSV...")
-            save_jobs_to_csv(frames, external_jobs)
+            # Save to database
+            self.status.set_status("running", "Saving jobs to database...")
+            save_jobs(frames)
 
             # Update timestamp
             self.status.set_status("running", "Updating timestamp...")

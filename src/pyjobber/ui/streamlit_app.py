@@ -3,7 +3,7 @@ import pandas as pd
 import os
 import time
 from datetime import datetime
-from ..storage.csv_handler import csv_files_exist, load_jobs_from_csv
+from ..storage.database import jobs_exist, load_jobs
 from ..core.background_scraper import get_background_scraper
 from ..extractors.job_details_extractor import JobDetailsExtractor, load_selected_jobs
 
@@ -99,8 +99,8 @@ def run_streamlit_dashboard():
         st.session_state.last_refresh = datetime.now()
         st.rerun()
 
-    # Check if CSV files exist
-    if not csv_files_exist():
+    # Check if job data exists
+    if not jobs_exist():
         st.warning("⚠️ No cached job data found.")
         if scraper_status == "running":
             st.info("🔄 Scraping is in progress. Data will appear when ready.")
@@ -110,10 +110,10 @@ def run_streamlit_dashboard():
         return
 
     # Load data
-    frames, external_jobs = load_jobs_from_csv()
+    frames, external_jobs = load_jobs()
 
     if not frames:
-        st.error("Failed to load job data from CSV files.")
+        st.error("Failed to load job data from the database.")
         return
 
     # Summary statistics

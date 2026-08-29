@@ -7,7 +7,7 @@ from pandas import DataFrame
 
 import config.constants
 
-from .base import JobProvider, STANDARD_COLUMNS
+from .base import JobProvider
 
 
 class UndelucramProvider(JobProvider):
@@ -130,4 +130,4 @@ class UndelucramProvider(JobProvider):
         df = self.select_required_columns(df)
         df['provider'] = self.name
         df['link'] = df.apply(self.create_job_link, axis=1)
-        return df.reindex(columns=STANDARD_COLUMNS)
+        return self.finalize_standard_frame(df)

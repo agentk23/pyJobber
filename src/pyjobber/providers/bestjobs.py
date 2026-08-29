@@ -2,7 +2,7 @@ import time
 from pandas import DataFrame
 import requests
 from typing import List, Dict, Any
-from .base import JobProvider, STANDARD_COLUMNS
+from .base import JobProvider
 
 
 class BestJobsProvider(JobProvider):
@@ -75,4 +75,4 @@ class BestJobsProvider(JobProvider):
         df = self.select_required_columns(df)
         df['provider'] = self.name
         df['link'] = df.apply(self.create_job_link, axis=1)
-        return df.reindex(columns=STANDARD_COLUMNS)
+        return self.finalize_standard_frame(df)

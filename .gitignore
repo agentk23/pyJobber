@@ -4,6 +4,7 @@
 __pycache__/
 .ipynb_checkpoints/
 *.csv
+*.db
 last_run.txt
 .vscode/
 CVs/

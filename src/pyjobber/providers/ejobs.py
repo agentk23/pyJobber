@@ -2,7 +2,7 @@ import time
 from pandas import DataFrame
 import requests
 from typing import List, Dict, Any
-from .base import JobProvider, STANDARD_COLUMNS
+from .base import JobProvider
 
 
 class EJobsProvider(JobProvider):
@@ -77,4 +77,4 @@ class EJobsProvider(JobProvider):
         df['provider'] = self.name
         df['link'] = df.apply(self.create_job_link, axis=1)
         df = df.rename(columns={"externalUrl": "ownApplyUrl"})
-        return df.reindex(columns=STANDARD_COLUMNS)
+        return self.finalize_standard_frame(df)

@@ -3,7 +3,7 @@ from typing import Dict, Optional, Tuple
 import config.constants
 
 from ..providers import get_providers
-from ..storage.csv_handler import save_jobs_to_csv, load_jobs_from_csv, csv_files_exist
+from ..storage.database import save_jobs, load_jobs, jobs_exist
 from ..utils.rate_limiter import check_last_run, update_timestamp
 from .filters import filter_jobs_by_banned_words
 
@@ -63,20 +63,21 @@ def run_scraper_or_load_cache():
     if check_last_run():
         print("24+ hours have passed. Running scraper...")
         try:
-            frames, external_jobs = scrape_jobs()
-            save_jobs_to_csv(frames, external_jobs)
+            frames, _ = scrape_jobs()
+            save_jobs(frames)
             update_timestamp()
             print("Scraping completed successfully.")
-            return frames, external_jobs
+            # Reload so returned frames carry the preserved timestamps from the DB
+            return load_jobs()
         except Exception as e:
             print(f"Scraping failed with error: {e}")
             print("Timestamp not updated due to failure.")
             return None, None
     else:
-        if csv_files_exist():
-            frames, external_jobs = load_jobs_from_csv()
-            print("CSV files found. Loading cached data.")
+        if jobs_exist():
+            frames, external_jobs = load_jobs()
+            print("Job database found. Loading cached data.")
             return frames, external_jobs
         else:
-            print("No CSV files found. Please run the scraper after 24 hours or manually.")
+            print("No job database found. Please run the scraper after 24 hours or manually.")
             return None, None

@@ -1,9 +1,13 @@
 from abc import ABC, abstractmethod
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any
 
 from pandas import DataFrame
 
-STANDARD_COLUMNS = ['provider', 'title', 'companyName', 'creationDate', 'expirationDate', 'ownApplyUrl', 'link']
+STANDARD_COLUMNS = ['provider', 'title', 'companyName', 'creationDate', 'expirationDate', 'ownApplyUrl', 'link',
+                    'scrapedAt', 'ttlExpiresAt']
+
+JOB_TTL_DAYS = 30
 
 
 class JobProvider(ABC):
@@ -30,6 +34,13 @@ class JobProvider(ABC):
 
     def empty_standard_frame(self) -> DataFrame:
         return DataFrame(columns=STANDARD_COLUMNS)
+
+    def finalize_standard_frame(self, df: DataFrame) -> DataFrame:
+        """Stamp scrape time and TTL expiry on every job, then align to STANDARD_COLUMNS."""
+        scraped_at = datetime.now(timezone.utc)
+        df['scrapedAt'] = scraped_at.isoformat()
+        df['ttlExpiresAt'] = (scraped_at + timedelta(days=JOB_TTL_DAYS)).isoformat()
+        return df.reindex(columns=STANDARD_COLUMNS)
 
     def select_required_columns(self, df: DataFrame) -> DataFrame:
         """Keep only the provider's required columns, warning about any missing ones."""
